@@ -1,0 +1,12 @@
+# Artefatos de build (o .app é gerado em ~/Applications pelo build.sh)
+BringToolkit
+*.app
+build/
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Xcode (caso abra no Xcode futuramente)
+xcuserdata/
+*.xcuserstate
