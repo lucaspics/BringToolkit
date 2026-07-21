@@ -52,12 +52,19 @@ xcrun swiftc $(find Sources -name '*.swift') -o "$BIN" \
   -target "$TARGET" \
   -framework AppKit \
   -framework ScreenCaptureKit \
-  -framework ApplicationServices
+  -framework ApplicationServices \
+  -framework AVFoundation \
+  -framework Speech
 
 echo "▶ Instalando bundle em $APP ..."
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 mv "$BIN" "$APP/Contents/MacOS/$BIN"
 cp Info.plist "$APP/Contents/Info.plist"
+
+# Config padrão do Karabiner versionada no toolkit (para restaurar em 1 clique).
+if [ -f "Assets/karabiner-default.json" ]; then
+  cp "Assets/karabiner-default.json" "$APP/Contents/Resources/karabiner-default.json"
+fi
 
 if [ -f "Assets/logo.png" ]; then
   echo "▶ Gerando ícones a partir de Assets/logo.png ..."

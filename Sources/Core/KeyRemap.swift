@@ -21,4 +21,6 @@ struct RemapRule {
     var onlyBundleID: String? = nil
     /// Se true, a regra é ignorada quando o foco está num campo de texto (ex.: renomear no Finder).
     var skipWhenEditingText: Bool = false
+    /// Apps (bundle id) onde a regra NÃO deve valer (exceções por-app dos Ajustes).
+    var excludeBundleIDs: Set<String> = []
 }

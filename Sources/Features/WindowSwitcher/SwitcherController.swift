@@ -8,6 +8,28 @@ final class SwitcherController {
     private var generation = 0        // invalida capturas de thumbnail de sessões antigas
     private(set) var isVisible = false
 
+    init() {
+        // Mouse: hover destaca a janela; clique seleciona e ativa.
+        panel.onHoverItem = { [weak self] index in self?.hoverSelect(index) }
+        panel.onSelectItem = { [weak self] index in self?.clickSelect(index) }
+    }
+
+    // MARK: - Mouse
+
+    /// Hover: move o destaque para a célula sob o cursor (sem ativar).
+    private func hoverSelect(_ index: Int) {
+        guard isVisible, windows.indices.contains(index) else { return }
+        selectedIndex = index
+        panel.update(selectedIndex: index)
+    }
+
+    /// Clique: seleciona e ativa a janela (igual a soltar ⌥).
+    private func clickSelect(_ index: Int) {
+        guard isVisible, windows.indices.contains(index) else { return }
+        selectedIndex = index
+        commit()
+    }
+
     // MARK: - Ações do atalho
 
     /// ⌥Tab: abre o HUD (seleciona a janela anterior) ou avança se já estiver aberto.

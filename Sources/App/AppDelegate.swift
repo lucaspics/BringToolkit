@@ -10,15 +10,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
 
-        // Permissões usadas pelos módulos (Acessibilidade + Gravação de Tela).
+        // Permissões usadas pelos módulos (Acessibilidade + Gravação de Tela +
+        // Microfone/Fala para o ditado por voz).
         PermissionsManager.ensureAccessibility(prompt: true)
         PermissionsManager.ensureScreenRecording()
+        PermissionsManager.ensureMicrophone()
+        PermissionsManager.ensureSpeechRecognition()
 
         // Módulos ativos do toolkit. Novos recursos entram aqui.
         features = [
             WindowSwitcherFeature(),
             ClipboardHistoryFeature(),
             KeyRemapFeature(),
+            VoiceFlowFeature(),
         ]
         features.forEach { $0.start() }
         NSLog("[BringToolkit] \(features.count) módulo(s) iniciado(s).")
@@ -57,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(sectionHeaderItem("Permissões"))
         addItem(to: menu, title: "Abrir Acessibilidade…", action: #selector(openAX))
         addItem(to: menu, title: "Abrir Gravação de Tela…", action: #selector(openSC))
+        addItem(to: menu, title: "Abrir Microfone…", action: #selector(openMic))
 
         menu.addItem(.separator())
         addItem(to: menu, title: "Sair", action: #selector(quit), key: "q")
@@ -87,5 +92,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openSettings() { settingsController.show() }
     @objc private func openAX() { PermissionsManager.openAccessibilitySettings() }
     @objc private func openSC() { PermissionsManager.openScreenRecordingSettings() }
+    @objc private func openMic() { PermissionsManager.openMicrophoneSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

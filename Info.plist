@@ -26,5 +26,11 @@
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
     <string>Precisa capturar a tela para gerar as miniaturas das janelas no seletor.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Precisa do microfone para o ditado por voz (push-to-talk).</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Precisa do reconhecimento de fala para transcrever o que você dita.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Precisa acessar o Desktop para salvar imagens do histórico do clipboard.</string>
 </dict>
 </plist>

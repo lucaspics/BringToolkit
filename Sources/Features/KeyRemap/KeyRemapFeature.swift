@@ -9,6 +9,10 @@ final class KeyRemapFeature: Feature {
     private var retryTimer: Timer?
 
     func start() {
+        // Limpa bindings de navegação que uma versão antiga possa ter deixado no
+        // DefaultKeyBinding.dict (o remapeamento de texto foi delegado ao Karabiner).
+        KeyBindingsManager.removeManagedBindings()
+
         applyRemaps()
         NotificationCenter.default.addObserver(
             forName: SettingsStore.didChange, object: nil, queue: .main
@@ -30,8 +34,18 @@ final class KeyRemapFeature: Feature {
         var actions: [ActionBinding] = []
         for id in SettingsStore.shared.enabledPresets {
             if let preset = WindowsPreset(rawValue: id) {
-                rules.append(contentsOf: preset.rules)
-                actions.append(contentsOf: preset.actionBindings)
+                // Une as exceções por-app definidas pelo usuário (Ajustes) às built-in da regra.
+                let userExclusions = Set(SettingsStore.shared.exclusions(for: id))
+                rules.append(contentsOf: preset.rules.map { rule in
+                    var r = rule
+                    r.excludeBundleIDs.formUnion(userExclusions)
+                    return r
+                })
+                actions.append(contentsOf: preset.actionBindings.map { binding in
+                    var b = binding
+                    b.excludeBundleIDs.formUnion(userExclusions)
+                    return b
+                })
             }
         }
         remapper.setRules(rules)

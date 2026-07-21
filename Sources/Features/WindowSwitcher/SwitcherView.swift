@@ -2,6 +2,11 @@ import AppKit
 
 /// Grade de células (miniatura + ícone + título) com destaque da seleção.
 final class SwitcherView: NSView {
+    /// Clique numa célula (seleciona e ativa a janela).
+    var onSelectItem: ((Int) -> Void)?
+    /// Hover numa célula (só destaca).
+    var onHoverItem: ((Int) -> Void)?
+
     private var cells: [CellView] = []
     private var selectedIndex = 0
 
@@ -40,6 +45,8 @@ final class SwitcherView: NSView {
             cell.thumbHeight = thumbH
             cell.configure(with: win)
             cell.isSelected = (i == selectedIndex)
+            cell.onClick = { [weak self] in self?.onSelectItem?(i) }
+            cell.onHover = { [weak self] in self?.onHoverItem?(i) }
             addSubview(cell)
             cells.append(cell)
         }
@@ -66,6 +73,8 @@ final class SwitcherView: NSView {
 final class CellView: NSView {
     var thumbHeight: CGFloat = 116
     var isSelected = false { didSet { needsDisplay = true } }
+    var onClick: (() -> Void)?
+    var onHover: (() -> Void)?
 
     private let thumbView = NSImageView()
     private let iconView = NSImageView()
@@ -130,5 +139,22 @@ final class CellView: NSView {
         NSColor.controlAccentColor.setStroke()
         path.lineWidth = 2
         path.stroke()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onClick?()
+    }
+
+    // Hover: destaca a célula sob o cursor.
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero,
+                                       options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                       owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        onHover?()
     }
 }
