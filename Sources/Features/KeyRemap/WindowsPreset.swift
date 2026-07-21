@@ -1,75 +1,52 @@
 import AppKit
 
-/// Conjuntos de remaps "estilo Windows" ativáveis por toggle nos Ajustes.
+/// Presets "estilo Windows" ativáveis por toggle nos Ajustes.
+///
+/// Os presets de **navegação/edição de texto** (Home/End, Ctrl+seta, Ctrl+C/V…, Ctrl+S)
+/// foram removidos: fazê-los se comportar bem em toda a variedade de apps (Catalyst,
+/// Electron, terminais, IDEs, VMs, remote desktop…) é um problema de domínio que o
+/// **Karabiner-Elements** já resolve de forma madura. Aqui ficam só remaps de **ação**
+/// (janela, lançar app) e o Delete do Finder, que não brigam com edição de texto.
 enum WindowsPreset: String, CaseIterable {
-    case editing         // Ctrl+C/V/X/A/Z/Y
-    case homeEnd         // Home/End → início/fim da linha
-    case wordJump        // Ctrl+Seta → palavra
     case deleteFiles     // Delete → mover p/ Lixeira (só no Finder)
-    case save            // Ctrl+S → salvar
     case activityMonitor // Ctrl+Shift+Esc → Activity Monitor
     case openFinder      // Cmd+E → Finder
-    case openTerminal    // Cmd+Space → Terminal
+    case openLaunchpad   // Cmd+Space → Launchpad
     case windowSnap      // Shift+Cmd+Seta → min/max/metades
+    case showDesktop     // Cmd+D → exibir a Mesa
+    case screenshotClip  // Cmd+Shift+S → captura de seleção para o clipboard
 
     var title: String {
         switch self {
-        case .editing:         return "Atalhos de edição"
-        case .homeEnd:         return "Home / End na linha"
-        case .wordJump:        return "Ctrl + Seta salta palavra"
         case .deleteFiles:     return "Delete apaga arquivos"
-        case .save:            return "Ctrl + S salva"
         case .activityMonitor: return "Ctrl + Shift + Esc"
         case .openFinder:      return "Cmd + E abre o Finder"
-        case .openTerminal:    return "Cmd + Space abre o Terminal"
-        case .windowSnap:      return "Shift + Cmd + Seta (janelas)"
+        case .openLaunchpad:   return "Cmd + Space abre o Launchpad"
+        case .windowSnap:      return "Option + Command + Seta (janelas)"
+        case .showDesktop:     return "Cmd + D exibe o Desktop"
+        case .screenshotClip:  return "Cmd + Shift + S captura tela"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .editing:         return "Ctrl + C / V / X / A / Z / Y = copiar, colar, recortar, selecionar tudo, desfazer, refazer."
-        case .homeEnd:         return "Home e End vão para o início e o fim da linha (com Shift, seleciona)."
-        case .wordJump:        return "Ctrl + ← / → movem por palavra (com Shift, seleciona)."
         case .deleteFiles:     return "No Finder, ⌦ move o item para a Lixeira (não dispara ao renomear)."
-        case .save:            return "Ctrl + S funciona como salvar (⌘S)."
         case .activityMonitor: return "Abre o Monitor de Atividade."
-        case .openFinder:      return "Abre uma janela do Finder. ⚠️ substitui o ⌘E (ejetar) dos apps."
-        case .openTerminal:    return "Abre o Terminal. ⚠️ conflita com o Spotlight — desligue ⌘Space do Spotlight nos Ajustes do Sistema."
-        case .windowSnap:      return "↑ maximiza, ↓ minimiza, ← / → metades. ⚠️ substitui a seleção de texto em ⇧⌘←/→."
+        case .openFinder:      return "Abre o Finder. ⚠️ substitui o ⌘E (ejetar) dos apps."
+        case .openLaunchpad:   return "Abre o Launchpad. ⚠️ conflita com o Spotlight — desligue ⌘Space do Spotlight nos Ajustes do Sistema."
+        case .windowSnap:      return "⌥⌘↑ maximiza, ⌥⌘↓ minimiza, ⌥⌘← / ⌥⌘→ metades. ⚠️ conflita com trocar de aba no Chrome (⌥⌘←/→) — ponha o Chrome nas Exceções se usar."
+        case .showDesktop:     return "⌘D mostra a Mesa (aperte de novo para voltar). ⚠️ substitui o ⌘D dos apps (duplicar, favoritar…)."
+        case .screenshotClip:  return "⌘⇧S seleciona uma área da tela e copia para o clipboard. ⚠️ substitui o ⌘⇧S (salvar como) de alguns apps."
         }
     }
 
     var rules: [RemapRule] {
         switch self {
-        case .editing:
-            return [
-                rule(8,  ctrl, 8,  cmd),                 // ⌃C → ⌘C
-                rule(9,  ctrl, 9,  cmd),                 // ⌃V → ⌘V
-                rule(7,  ctrl, 7,  cmd),                 // ⌃X → ⌘X
-                rule(0,  ctrl, 0,  cmd),                 // ⌃A → ⌘A
-                rule(6,  ctrl, 6,  cmd),                 // ⌃Z → ⌘Z (desfazer)
-                rule(16, ctrl, 6,  cmdShift),            // ⌃Y → ⌘⇧Z (refazer)
-            ]
-        case .homeEnd:
-            return [
-                rule(115, none, 123, cmd),               // Home → ⌘←
-                rule(119, none, 124, cmd),               // End  → ⌘→
-            ]
-        case .wordJump:
-            return [
-                rule(123, ctrl, 123, opt),               // ⌃← → ⌥←
-                rule(124, ctrl, 124, opt),               // ⌃→ → ⌥→
-            ]
         case .deleteFiles:
             return [
                 rule(117, none, 51, cmd, onlyBundleID: "com.apple.finder", skipEditing: true),  // ⌦ → ⌘⌫ (Finder)
             ]
-        case .save:
-            return [
-                rule(1, ctrl, 1, cmd),                   // ⌃S → ⌘S
-            ]
-        case .activityMonitor, .openFinder, .openTerminal, .windowSnap:
+        case .activityMonitor, .openFinder, .openLaunchpad, .windowSnap, .showDesktop, .screenshotClip:
             return []   // são ações (ver actionBindings)
         }
     }
@@ -81,15 +58,19 @@ enum WindowsPreset: String, CaseIterable {
             return [ActionBinding(keyCode: 53, mods: [.maskControl, .maskShift], action: .activityMonitor)]   // ⌃⇧Esc
         case .openFinder:
             return [ActionBinding(keyCode: 14, mods: [.maskCommand], action: .openFinder)]                     // ⌘E
-        case .openTerminal:
-            return [ActionBinding(keyCode: 49, mods: [.maskCommand], action: .openTerminal)]                   // ⌘Space
+        case .openLaunchpad:
+            return [ActionBinding(keyCode: 49, mods: [.maskCommand], action: .openLaunchpad)]                  // ⌘Space
         case .windowSnap:
             return [
-                ActionBinding(keyCode: 126, mods: [.maskCommand, .maskShift], action: .windowMaximize),   // ⇧⌘↑
-                ActionBinding(keyCode: 125, mods: [.maskCommand, .maskShift], action: .windowMinimize),    // ⇧⌘↓
-                ActionBinding(keyCode: 123, mods: [.maskCommand, .maskShift], action: .windowLeftHalf),     // ⇧⌘←
-                ActionBinding(keyCode: 124, mods: [.maskCommand, .maskShift], action: .windowRightHalf),    // ⇧⌘→
+                ActionBinding(keyCode: 126, mods: [.maskAlternate, .maskCommand], action: .windowMaximize),   // ⌥⌘↑
+                ActionBinding(keyCode: 125, mods: [.maskAlternate, .maskCommand], action: .windowMinimize),    // ⌥⌘↓
+                ActionBinding(keyCode: 123, mods: [.maskAlternate, .maskCommand], action: .windowLeftHalf),     // ⌥⌘←
+                ActionBinding(keyCode: 124, mods: [.maskAlternate, .maskCommand], action: .windowRightHalf),    // ⌥⌘→
             ]
+        case .showDesktop:
+            return [ActionBinding(keyCode: 2, mods: [.maskCommand], action: .showDesktop)]                 // ⌘D
+        case .screenshotClip:
+            return [ActionBinding(keyCode: 1, mods: [.maskCommand, .maskShift], action: .screenshotToClipboard)]  // ⌘⇧S
         default:
             return []
         }
@@ -99,9 +80,6 @@ enum WindowsPreset: String, CaseIterable {
 
     private var none: UInt { 0 }
     private var cmd: UInt { NSEvent.ModifierFlags.command.rawValue }
-    private var ctrl: UInt { NSEvent.ModifierFlags.control.rawValue }
-    private var opt: UInt { NSEvent.ModifierFlags.option.rawValue }
-    private var cmdShift: UInt { NSEvent.ModifierFlags([.command, .shift]).rawValue }
 
     private func rule(_ fromKey: UInt16, _ fromMods: UInt,
                       _ toKey: UInt16, _ toMods: UInt,

@@ -153,6 +153,9 @@ final class ClipboardRowView: NSView {
     private let badge = NSTextField(labelWithString: "")
     private let preview = NSTextField(labelWithString: "")
     private let thumb = NSImageView()
+    private let saveButton = NSButton(title: "Salvar no desktop", target: nil, action: nil)
+    private var currentImage: NSImage?
+    private static let saveButtonWidth: CGFloat = 140
 
     override var isFlipped: Bool { true }
 
@@ -177,6 +180,14 @@ final class ClipboardRowView: NSView {
         preview.maximumNumberOfLines = 2
         preview.cell?.truncatesLastVisibleLine = true
         addSubview(preview)
+
+        saveButton.bezelStyle = .rounded
+        saveButton.controlSize = .small
+        saveButton.font = .systemFont(ofSize: 11)
+        saveButton.target = self
+        saveButton.action = #selector(saveToDesktop)
+        saveButton.isHidden = true
+        addSubview(saveButton)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) não implementado") }
@@ -197,8 +208,12 @@ final class ClipboardRowView: NSView {
             let tW: CGFloat = 84, tH: CGFloat = 44
             thumb.frame = NSRect(x: contentX, y: (bounds.height - tH) / 2, width: tW, height: tH)
             let px = contentX + tW + 12
+            // Imagem: botão "Salvar no desktop" fixo à direita; preview no meio.
+            let btnW = Self.saveButtonWidth
+            let btnX = bounds.width - 12 - btnW
+            saveButton.frame = NSRect(x: btnX, y: (bounds.height - 22) / 2, width: btnW, height: 22)
             preview.frame = NSRect(x: px, y: (bounds.height - 18) / 2,
-                                   width: bounds.width - px - 12, height: 18)
+                                   width: max(0, btnX - px - 8), height: 18)
         }
     }
 
@@ -208,9 +223,14 @@ final class ClipboardRowView: NSView {
         case .text:
             thumb.isHidden = true
             thumb.image = nil
+            saveButton.isHidden = true
+            currentImage = nil
         case .image(let img):
             thumb.isHidden = false
             thumb.image = img
+            saveButton.isHidden = false
+            saveButton.title = "Salvar no desktop"
+            currentImage = img
         }
         preview.stringValue = item.previewText
         needsLayout = true
@@ -225,6 +245,32 @@ final class ClipboardRowView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         onClick?()
+    }
+
+    /// Salva a imagem do item como PNG no Desktop (não fecha o HUD).
+    @objc private func saveToDesktop() {
+        guard let image = currentImage,
+              let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else {
+            NSSound.beep(); return
+        }
+        let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd 'às' HH.mm.ss"
+        let url = desktop.appendingPathComponent("Clipboard \(formatter.string(from: Date())).png")
+
+        do {
+            try png.write(to: url)
+            saveButton.title = "Salvo ✓"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { [weak self] in
+                self?.saveButton.title = "Salvar no desktop"
+            }
+        } catch {
+            NSSound.beep()
+        }
     }
 
     // Hover: destaca a linha sob o cursor.

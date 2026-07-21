@@ -5,6 +5,13 @@ import AppKit
 final class SwitcherPanel: NSPanel {
     private static let cornerRadius: CGFloat = 18
 
+    var onSelectItem: ((Int) -> Void)? {
+        didSet { switcherView.onSelectItem = onSelectItem }
+    }
+    var onHoverItem: ((Int) -> Void)? {
+        didSet { switcherView.onHoverItem = onHoverItem }
+    }
+
     private let effectView = NSVisualEffectView()
     private let switcherView = SwitcherView()
 

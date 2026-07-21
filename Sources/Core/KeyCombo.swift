@@ -8,6 +8,7 @@ struct KeyCombo: Codable, Equatable {
 
     static let defaultSwitcher = KeyCombo(keyCode: 48, modifiers: NSEvent.ModifierFlags.option.rawValue)          // ⌥Tab
     static let defaultClipboard = KeyCombo(keyCode: 9, modifiers: NSEvent.ModifierFlags([.command, .shift]).rawValue)  // ⌘⇧V
+    static let defaultVoiceFlow = KeyCombo(keyCode: 49, modifiers: NSEvent.ModifierFlags.option.rawValue)         // ⌥Space (segurar)
 
     var modifierFlags: NSEvent.ModifierFlags {
         NSEvent.ModifierFlags(rawValue: modifiers).intersection([.command, .option, .control, .shift])

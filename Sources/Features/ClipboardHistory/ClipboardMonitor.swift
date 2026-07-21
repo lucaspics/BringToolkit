@@ -31,6 +31,10 @@ final class ClipboardMonitor {
         guard count != lastChangeCount else { return }
         lastChangeCount = count
 
+        // Mudança transitória (ex.: ditado por voz colando o transcript) — marca como
+        // vista e não registra no histórico.
+        if PasteboardGate.suppressed { return }
+
         if let str = pasteboard.string(forType: .string),
            !str.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             onChange?(.text(str))

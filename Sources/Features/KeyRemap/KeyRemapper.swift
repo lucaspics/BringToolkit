@@ -94,6 +94,7 @@ final class KeyRemapper {
 
         // 1) Ações (lançar app, snap de janela): match EXATO de modificadores; engole a tecla.
         for binding in actionSnapshot where binding.keyCode == code && eventMods == binding.mods {
+            if binding.excludeBundleIDs.contains(front) { continue }
             if type == .keyDown {
                 let action = binding.action
                 DispatchQueue.main.async { ActionRunner.run(action) }
@@ -104,6 +105,7 @@ final class KeyRemapper {
         // 2) Rewrite (remaps manuais + presets de simulação).
         for rule in ruleSnapshot where rule.from.keyCode == code {
             if let only = rule.onlyBundleID, only != front { continue }
+            if rule.excludeBundleIDs.contains(front) { continue }
 
             let fromMods = rule.from.cgFlags
             // Casa se o evento CONTÉM os modificadores da regra; modificadores extras
