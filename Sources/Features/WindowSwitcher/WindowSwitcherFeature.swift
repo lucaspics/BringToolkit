@@ -16,6 +16,9 @@ final class WindowSwitcherFeature: Feature {
         hotkey.onCancel  = { [weak self] in self?.switcher.cancel() }
         hotkey.isActive  = { [weak self] in self?.switcher.isVisible ?? false }
 
+        // Rastreia a ordem de foco (MRU) para o ⌥Tab seguir as janelas usadas por último.
+        MRUTracker.shared.start()
+
         applyShortcut()
         NotificationCenter.default.addObserver(
             forName: SettingsStore.didChange, object: nil, queue: .main

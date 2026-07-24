@@ -55,7 +55,11 @@ final class SwitcherController {
         guard isVisible else { return }
         let target = windows.indices.contains(selectedIndex) ? windows[selectedIndex] : nil
         hide()
-        if let target { WindowEnumerator.activate(target) }
+        if let target {
+            // Promove já, sem esperar a notificação de ativação (que chega assíncrona).
+            MRUTracker.shared.promote(target.windowID)
+            WindowEnumerator.activate(target)
+        }
     }
 
     /// Esc: fecha sem trocar de janela.
@@ -69,7 +73,8 @@ final class SwitcherController {
         let list = WindowEnumerator.currentWindows()
         guard !list.isEmpty else { NSSound.beep(); return }
 
-        windows = list
+        // Ordena por uso mais recente (estilo Windows), em vez da z-order crua.
+        windows = MRUTracker.shared.ordered(list)
         generation += 1
         // Índice 0 = janela da frente; 1 = janela anterior (default estilo Alt+Tab).
         selectedIndex = startAtPreviousWindow
