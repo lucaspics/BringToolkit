@@ -8,6 +8,7 @@ final class WaveformPanel: NSPanel {
     private static let panelSize = NSSize(width: 300, height: 76)
 
     private let effectView = NSVisualEffectView()
+    private let shadowView = HUDShadowView(cornerRadius: WaveformPanel.cornerRadius)
     private let micIcon = NSImageView()
     private let xIcon = NSImageView()
     private let waveformView = WaveformView()
@@ -26,7 +27,9 @@ final class WaveformPanel: NSPanel {
         level = .popUpMenu
         backgroundColor = .clear
         isOpaque = false
-        hasShadow = true
+        // A sombra vem de uma layer (shadowView), não da janela: a sombra de janela
+        // com maskImage arredondado deixa um fio preto de 1px no contorno.
+        hasShadow = false
         hidesOnDeactivate = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
 
@@ -34,7 +37,13 @@ final class WaveformPanel: NSPanel {
         effectView.state = .active
         effectView.blendingMode = .behindWindow
         effectView.maskImage = Self.roundedMaskImage(radius: Self.cornerRadius)
-        contentView = effectView
+
+        // Container com margem transparente: shadowView atrás projeta a sombra, effectView na frente.
+        let container = NSView()
+        container.wantsLayer = true
+        container.addSubview(shadowView)
+        container.addSubview(effectView)
+        contentView = container
 
         micIcon.image = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: "Microfone")?
             .withSymbolConfiguration(.init(pointSize: 16, weight: .medium))
@@ -152,13 +161,18 @@ final class WaveformPanel: NSPanel {
 
     private func layoutContent() {
         let size = Self.panelSize
+        let margin = HUDShadowView.margin
+        let winSize = NSSize(width: size.width + 2 * margin, height: size.height + 2 * margin)
         let screen = screenUnderMouse()
         let visible = screen.visibleFrame
-        // Centro-inferior, como o ditado nativo.
-        let origin = NSPoint(x: visible.midX - size.width / 2,
-                             y: visible.minY + 96)
-        setFrame(NSRect(origin: origin, size: size), display: true)
-        effectView.frame = NSRect(origin: .zero, size: size)
+        // Centro-inferior, como o ditado nativo (a margem da sombra é descontada da origem).
+        let origin = NSPoint(x: visible.midX - winSize.width / 2,
+                             y: visible.minY + 96 - margin)
+        setFrame(NSRect(origin: origin, size: winSize), display: true)
+
+        shadowView.frame = NSRect(origin: .zero, size: winSize)
+        shadowView.needsDisplay = true
+        effectView.frame = NSRect(x: margin, y: margin, width: size.width, height: size.height)
 
         let pad: CGFloat = 14
         let labelH: CGFloat = 16
