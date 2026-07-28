@@ -96,13 +96,18 @@ final class WaveformPanel: NSPanel {
 
     /// Estado de erro: nenhum microfone disponível. Mostra o mic vermelho + X e some sozinho.
     func presentNoMicrophone() {
+        presentError("Nenhum microfone detectado")
+    }
+
+    /// Estado de erro genérico (mic vermelho + X + mensagem curta), some sozinho.
+    func presentError(_ message: String) {
         autoDismiss?.invalidate()
         waveformView.stopAnimating()
         waveformView.isHidden = true
         micIcon.contentTintColor = .systemRed
         xIcon.isHidden = false
         statusLabel.textColor = .systemRed
-        statusLabel.stringValue = "Nenhum microfone detectado"
+        statusLabel.stringValue = message
         layoutErrorContent()
         fadeIn()
         autoDismiss = Timer.scheduledTimer(withTimeInterval: 1.8, repeats: false) { [weak self] _ in
