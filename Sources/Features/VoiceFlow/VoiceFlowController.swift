@@ -49,8 +49,11 @@ final class VoiceFlowController {
         do {
             try recorder.start()
         } catch {
-            NSLog("[VoiceFlow] Falha ao iniciar captura de áudio: \(error)")
+            // Entrada indisponível ou reconfigurada no meio (troca de dispositivo, outro
+            // app tomando o mic). Antes isso virava exceção ObjC e derrubava o app.
+            VFLog.log("Falha ao iniciar captura de áudio: \(error.localizedDescription)")
             transcriber.cancel()
+            panel.presentError("Não consegui acessar o microfone")
             NSSound.beep()
             return
         }

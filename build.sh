@@ -46,8 +46,25 @@ fi
 
 echo "▶ Compilando (${TARGET})..."
 rm -rf "$APP" "$BIN"
+
+# Shim Objective-C (captura de NSException — ver Sources/Core/ObjC/ObjCException.h).
+# swiftc não compila .m: gera o .o com clang e linka junto, expondo o header ao Swift.
+OBJC_DIR="Sources/Core/ObjC"
+OBJC_BUILD="$(mktemp -d)"
+trap 'rm -rf "$OBJC_BUILD"' EXIT
+OBJC_OBJS=()
+for src in "$OBJC_DIR"/*.m; do
+  obj="$OBJC_BUILD/$(basename "${src%.m}").o"
+  xcrun clang -c "$src" -o "$obj" \
+    -fobjc-arc -O2 \
+    -target "$TARGET" \
+    -isysroot "$(xcrun --show-sdk-path)"
+  OBJC_OBJS+=("$obj")
+done
+
 # Coleta os .swift de todas as subpastas de Sources/ (App, Core, Features/...).
-xcrun swiftc $(find Sources -name '*.swift') -o "$BIN" \
+xcrun swiftc $(find Sources -name '*.swift') "${OBJC_OBJS[@]}" -o "$BIN" \
+  -import-objc-header "$OBJC_DIR/ObjCException.h" \
   -swift-version 5 \
   -target "$TARGET" \
   -framework AppKit \

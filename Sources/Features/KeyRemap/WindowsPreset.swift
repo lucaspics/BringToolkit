@@ -15,6 +15,7 @@ enum WindowsPreset: String, CaseIterable {
     case windowSnap      // Shift+Cmd+Seta → min/max/metades
     case showDesktop     // Cmd+D → exibir a Mesa
     case screenshotClip  // Cmd+Shift+S → captura de seleção para o clipboard
+    case sleepMac        // Cmd+L → põe o Mac em sleep (equivalente ao Win+L)
 
     var title: String {
         switch self {
@@ -25,6 +26,7 @@ enum WindowsPreset: String, CaseIterable {
         case .windowSnap:      return "Option + Command + Seta (janelas)"
         case .showDesktop:     return "Cmd + D exibe o Desktop"
         case .screenshotClip:  return "Cmd + Shift + S captura tela"
+        case .sleepMac:        return "Cmd + L põe o Mac em Sleep"
         }
     }
 
@@ -37,6 +39,7 @@ enum WindowsPreset: String, CaseIterable {
         case .windowSnap:      return "⌥⌘↑ maximiza, ⌥⌘↓ minimiza, ⌥⌘← / ⌥⌘→ metades. ⚠️ conflita com trocar de aba no Chrome (⌥⌘←/→) — ponha o Chrome nas Exceções se usar."
         case .showDesktop:     return "⌘D mostra a Mesa (aperte de novo para voltar). ⚠️ substitui o ⌘D dos apps (duplicar, favoritar…)."
         case .screenshotClip:  return "⌘⇧S seleciona uma área da tela e copia para o clipboard. ⚠️ substitui o ⌘⇧S (salvar como) de alguns apps."
+        case .sleepMac:        return "⌘L adormece o Mac na hora (como o ⊞L do Windows). ⚠️ substitui o ⌘L dos apps (barra de endereço no navegador, criar alias no Finder) — use as Exceções nesses apps."
         }
     }
 
@@ -46,7 +49,8 @@ enum WindowsPreset: String, CaseIterable {
             return [
                 rule(117, none, 51, cmd, onlyBundleID: "com.apple.finder", skipEditing: true),  // ⌦ → ⌘⌫ (Finder)
             ]
-        case .activityMonitor, .openFinder, .openLaunchpad, .windowSnap, .showDesktop, .screenshotClip:
+        case .activityMonitor, .openFinder, .openLaunchpad, .windowSnap, .showDesktop,
+             .screenshotClip, .sleepMac:
             return []   // são ações (ver actionBindings)
         }
     }
@@ -71,6 +75,8 @@ enum WindowsPreset: String, CaseIterable {
             return [ActionBinding(keyCode: 2, mods: [.maskCommand], action: .showDesktop)]                 // ⌘D
         case .screenshotClip:
             return [ActionBinding(keyCode: 1, mods: [.maskCommand, .maskShift], action: .screenshotToClipboard)]  // ⌘⇧S
+        case .sleepMac:
+            return [ActionBinding(keyCode: 37, mods: [.maskCommand], action: .sleepSystem)]                        // ⌘L
         default:
             return []
         }
