@@ -12,6 +12,7 @@ enum SystemAction {
     case windowRightHalf
     case showDesktop
     case screenshotToClipboard
+    case sleepSystem
 }
 
 /// Vínculo atalho (exato) → ação.
@@ -26,7 +27,9 @@ struct ActionBinding {
 /// Executa a ação (sempre na main thread). Apps são abertos por **lançamento interno**
 /// (bundle id via NSWorkspace), nunca simulando teclas.
 enum ActionRunner {
-    static func run(_ action: SystemAction) {
+    /// `triggerKey`: keycode que disparou a ação, quando a ação precisa saber se a tecla
+    /// ainda está pressionada (só o sleep usa — ver `SystemSleep`).
+    static func run(_ action: SystemAction, triggerKey: UInt16? = nil) {
         switch action {
         case .activityMonitor: launch(bundleID: "com.apple.ActivityMonitor")
         case .openLaunchpad:   launch(bundleID: "com.apple.launchpad.launcher")
@@ -37,6 +40,7 @@ enum ActionRunner {
         case .windowRightHalf: WindowManager.snap(.rightHalf)
         case .showDesktop:     ShowDesktop.toggle()
         case .screenshotToClipboard: screenshotSelectionToClipboard()
+        case .sleepSystem:     SystemSleep.now(triggerKey: triggerKey)
         }
     }
 
@@ -52,6 +56,91 @@ enum ActionRunner {
     private static func launch(bundleID: String) {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+}
+
+/// Põe o Mac para dormir na hora, **sem simular teclas** (nada de ⌃⌘Q / ⌥⌘⏏ sintéticos).
+///
+/// Usa o `pmset` do próprio sistema, que pede o sleep ao power management via IOKit.
+/// Por que não as outras rotas:
+/// - `IOPMSleepSystem` direto exige root — o app roda como usuário comum.
+/// - AppleScript (`tell application "System Events" to sleep`) exige permissão de
+///   Automação e `NSAppleEventsUsageDescription`; sem a chave, o TCC **aborta o processo**.
+enum SystemSleep {
+    /// Silêncio de input exigido antes de dormir.
+    private static let quietPeriod: TimeInterval = 0.3
+    /// Teto de espera: se o usuário segurar o atalho, dorme mesmo assim.
+    private static let maxWait: TimeInterval = 4.0
+    private static let pollInterval: TimeInterval = 0.04
+
+    /// Eventos de input que acordam a máquina (o `kCGAnyInputEventType` do C não existe
+    /// no enum Swift, então olhamos os tipos relevantes).
+    private static let inputEvents: [CGEventType] = [
+        .keyDown, .keyUp, .flagsChanged, .mouseMoved, .scrollWheel,
+        .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp,
+    ]
+
+    static func now(triggerKey: UInt16? = nil) {
+        whenInputIsQuiet(triggerKey: triggerKey, deadline: Date().addingTimeInterval(maxWait)) {
+            requestSleep()
+        }
+    }
+
+    /// Dormir com as teclas do atalho ainda pressionadas não adianta: o **release** delas
+    /// chega ao sistema como HID Activity e reacorda o Mac em ~1s — no `pmset -g log` sai
+    /// "DarkWake to FullWake … due to HID Activity" logo depois do 'Software Sleep'.
+    /// Então esperamos os modificadores saírem, a tecla-gatilho subir e o input ficar quieto.
+    private static func whenInputIsQuiet(triggerKey: UInt16?, deadline: Date,
+                                         _ body: @escaping () -> Void) {
+        let modifiers: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift]
+        let modifiersHeld = !CGEventSource.flagsState(.combinedSessionState).isDisjoint(with: modifiers)
+        let triggerHeld = triggerKey.map {
+            CGEventSource.keyState(.combinedSessionState, key: CGKeyCode($0))
+        } ?? false
+        let idle = inputEvents.map {
+            CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
+        }.min() ?? .greatestFiniteMagnitude
+
+        let quiet = !modifiersHeld && !triggerHeld && idle >= quietPeriod
+        guard !quiet else { body(); return }
+
+        guard Date() < deadline else {
+            NSLog("[BringToolkit] Sleep: input ainda ativo após \(maxWait)s — dormindo mesmo assim.")
+            body()
+            return
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + pollInterval) {
+            whenInputIsQuiet(triggerKey: triggerKey, deadline: deadline, body)
+        }
+    }
+
+    private static func requestSleep() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        task.arguments = ["sleepnow"]
+        let errPipe = Pipe()
+        task.standardError = errPipe
+
+        do {
+            try task.run()
+        } catch {
+            NSLog("[BringToolkit] Sleep: não consegui rodar o pmset: \(error)")
+            NSSound.beep()
+            return
+        }
+
+        // O pmset explica no stderr quando não consegue dormir (ex.: sleep bloqueado).
+        // Espera fora da main thread para não travar o tap enquanto a máquina adormece.
+        DispatchQueue.global(qos: .utility).async {
+            let stderrText = String(decoding: errPipe.fileHandleForReading.readDataToEndOfFile(),
+                                    as: UTF8.self)
+            task.waitUntilExit()
+            guard task.terminationStatus != 0 else { return }
+            NSLog("[BringToolkit] Sleep falhou (pmset status \(task.terminationStatus)): "
+                  + stderrText.trimmingCharacters(in: .whitespacesAndNewlines))
+            DispatchQueue.main.async { NSSound.beep() }
+        }
     }
 }
 

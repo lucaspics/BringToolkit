@@ -97,7 +97,8 @@ final class KeyRemapper {
             if binding.excludeBundleIDs.contains(front) { continue }
             if type == .keyDown {
                 let action = binding.action
-                DispatchQueue.main.async { ActionRunner.run(action) }
+                let key = binding.keyCode
+                DispatchQueue.main.async { ActionRunner.run(action, triggerKey: key) }
             }
             return nil
         }
