@@ -13,6 +13,7 @@ enum SystemAction {
     case showDesktop
     case screenshotToClipboard
     case sleepSystem
+    case sleepTimer
 }
 
 /// Vínculo atalho (exato) → ação.
@@ -41,6 +42,7 @@ enum ActionRunner {
         case .showDesktop:     ShowDesktop.toggle()
         case .screenshotToClipboard: screenshotSelectionToClipboard()
         case .sleepSystem:     SystemSleep.now(triggerKey: triggerKey)
+        case .sleepTimer:      SleepTimerController.shared.trigger()
         }
     }
 

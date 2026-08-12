@@ -16,6 +16,7 @@ enum WindowsPreset: String, CaseIterable {
     case showDesktop     // Cmd+D → exibir a Mesa
     case screenshotClip  // Cmd+Shift+S → captura de seleção para o clipboard
     case sleepMac        // Cmd+L → põe o Mac em sleep (equivalente ao Win+L)
+    case sleepTimer      // Cmd+Shift+L → contagem regressiva até o sleep
 
     var title: String {
         switch self {
@@ -27,6 +28,7 @@ enum WindowsPreset: String, CaseIterable {
         case .showDesktop:     return "Cmd + D exibe o Desktop"
         case .screenshotClip:  return "Cmd + Shift + S captura tela"
         case .sleepMac:        return "Cmd + L põe o Mac em Sleep"
+        case .sleepTimer:      return "Cmd + Shift + L agenda o Sleep"
         }
     }
 
@@ -40,6 +42,7 @@ enum WindowsPreset: String, CaseIterable {
         case .showDesktop:     return "⌘D mostra a Mesa (aperte de novo para voltar). ⚠️ substitui o ⌘D dos apps (duplicar, favoritar…)."
         case .screenshotClip:  return "⌘⇧S seleciona uma área da tela e copia para o clipboard. ⚠️ substitui o ⌘⇧S (salvar como) de alguns apps."
         case .sleepMac:        return "⌘L adormece o Mac na hora (como o ⊞L do Windows). ⚠️ substitui o ⌘L dos apps (barra de endereço no navegador, criar alias no Finder) — use as Exceções nesses apps."
+        case .sleepTimer:      return "⌘⇧L pergunta em quantos minutos dormir e mostra a contagem no canto da tela. Aperte de novo (ou clique no X do contador) para cancelar."
         }
     }
 
@@ -50,7 +53,7 @@ enum WindowsPreset: String, CaseIterable {
                 rule(117, none, 51, cmd, onlyBundleID: "com.apple.finder", skipEditing: true),  // ⌦ → ⌘⌫ (Finder)
             ]
         case .activityMonitor, .openFinder, .openLaunchpad, .windowSnap, .showDesktop,
-             .screenshotClip, .sleepMac:
+             .screenshotClip, .sleepMac, .sleepTimer:
             return []   // são ações (ver actionBindings)
         }
     }
@@ -77,6 +80,8 @@ enum WindowsPreset: String, CaseIterable {
             return [ActionBinding(keyCode: 1, mods: [.maskCommand, .maskShift], action: .screenshotToClipboard)]  // ⌘⇧S
         case .sleepMac:
             return [ActionBinding(keyCode: 37, mods: [.maskCommand], action: .sleepSystem)]                        // ⌘L
+        case .sleepTimer:
+            return [ActionBinding(keyCode: 37, mods: [.maskCommand, .maskShift], action: .sleepTimer)]            // ⌘⇧L
         default:
             return []
         }
